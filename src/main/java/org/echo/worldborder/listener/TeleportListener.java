@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.echo.worldborder.Main;
@@ -34,6 +35,51 @@ public class TeleportListener implements Listener {
                 sendMessage(event.getPlayer(), plugin.getMessages().getOutOfBorderTeleport(event.getTo().getWorld().getName()));
             }
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onGameModeChange(PlayerGameModeChangeEvent event) {
+        // Если игрок переключается в Spectator, проверяем не стоит ли он на/за границей
+        if (event.getNewGameMode() != GameMode.SPECTATOR) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        Location loc = player.getLocation();
+
+        if (plugin.getManager().isInBorder(loc)) {
+            // Откидываем игрока к центру на 3 блока от текущей позиции
+            Location safe = pushTowardCenter(loc);
+            // Телепортируем на следующий тик, чтобы смена гейммода уже применилась
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                player.teleport(safe);
+                sendMessage(player, plugin.getMessages().getSpectatorOutOfBorder(loc.getWorld().getName()));
+            });
+        }
+    }
+
+    /**
+     * Сдвигает позицию на 3 блока к центру бордера.
+     */
+    private Location pushTowardCenter(Location loc) {
+        org.echo.worldborder.Border border = plugin.getMyConfig().getBorder(loc.getWorld().getName());
+        if (border == null) {
+            return loc.clone();
+        }
+
+        double cx = border.getCenterX();
+        double cz = border.getCenterZ();
+        double dx = cx - loc.getX();
+        double dz = cz - loc.getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+
+        Location safe = loc.clone();
+        if (dist > 0) {
+            double push = 3.0;
+            safe.setX(loc.getX() + (dx / dist) * push);
+            safe.setZ(loc.getZ() + (dz / dist) * push);
+        }
+        return safe;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
