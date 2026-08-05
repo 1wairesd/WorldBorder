@@ -4,6 +4,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.echo.worldborder.commands.Commands;
 import org.echo.worldborder.config.Config;
 import org.echo.worldborder.config.Messages;
+import org.echo.worldborder.listener.SpawnListener;
 import org.echo.worldborder.listener.TeleportListener;
 
 public final class Main extends JavaPlugin {
@@ -25,6 +26,7 @@ public final class Main extends JavaPlugin {
         getCommand("worldborder").setExecutor(commands);
         getCommand("worldborder").setTabCompleter(commands);
         getServer().getPluginManager().registerEvents(new TeleportListener(this), this);
+        getServer().getPluginManager().registerEvents(new SpawnListener(this), this);
     }
 
     @Override
